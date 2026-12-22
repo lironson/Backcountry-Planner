@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.avalanche.ca https://api.open-meteo.com; img-src 'self' data: https://res.cloudinary.com; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>backcountry.</title>
+  <meta name="description" content="plan a ski tour with the live avalanche forecast. planning aid, not a safety guarantee.">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="css/brand.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1 class="r-wordmark">backcountry<span class="r-dot">.</span></h1>
+    <p class="lede">plan a ski tour against the live avalanche forecast.</p>
+    <p class="quiet">planning aid, not a safety guarantee. it does not replace training, a guide, what you see on the snow, or your group's judgement.</p>
+    <nav class="r-note" aria-label="sections"><a href="#trip">trip</a><a href="#verdict">verdict</a><a href="#forecast">forecast</a><a href="#weather">weather</a><a href="#timeline">timeline</a><a href="#field">slope check</a><a href="#card">field card</a><a href="#contact">trip plan</a><a href="#log">log</a></nav>
+  </header>
+
+  <main>
+    <noscript><p>this page needs javascript. read the forecast at <a href="https://avalanche.ca">avalanche.ca</a>.</p></noscript>
+
+    <section id="trip"><h2 class="r-note"><span>01</span> trip</h2>
+      <form autocomplete="off">
+        <div class="row"><label class="grow">zone<select id="zone"></select></label><button type="button" id="save-zone">save as zone</button><button type="button" id="new-trip">new trip</button></div>
+        <div class="grid">
+          <label class="full">trip name<input data-k="name" maxlength="80"></label>
+          <label>latitude<input data-k="lat" type="number" step="any" min="-90" max="90" inputmode="text" placeholder="49.785"></label>
+          <label>longitude<input data-k="long" type="number" step="any" min="-180" max="180" inputmode="text" placeholder="-123.07"></label>
+          <label>date<input data-k="date" type="date"></label>
+          <label>start time<input data-k="start" type="time"></label>
+        </div>
+        <h3>terrain</h3>
+        <p class="quiet">the highest ATES class your route touches in each band, run-outs above and below included. take it from an official ATES map or guidebook. this page never guesses it.</p>
+        <div class="grid three" id="ates"></div>
+        <h3>distance and pace</h3>
+        <div class="grid">
+          <label>one-way distance, km<input data-k="distance" type="number" step="any" min="0" inputmode="decimal"></label>
+          <label>elevation gain, m<input data-k="gain" type="number" step="any" min="0" inputmode="decimal"></label>
+          <label>uphill pace, units/h <small>4 is typical skinning. less for a new or tired group</small><input data-k="paceUp" type="number" step="any" min="0" inputmode="decimal"></label>
+          <label>downhill pace, units/h <small>10 is typical skiing. 1 unit is 1 km or 100 m vertical</small><input data-k="paceDown" type="number" step="any" min="0" inputmode="decimal"></label>
+          <label>breaks and transitions, min<input data-k="breaks" type="number" step="any" min="0" inputmode="numeric"></label>
+          <label>maximum hours out<input data-k="maxHours" type="number" step="any" min="0" inputmode="decimal"></label>
+          <label>call-out margin after latest return, h<input data-k="callMargin" type="number" step="any" min="0" inputmode="decimal" placeholder="2"></label>
+          <label>high point elevation, m <small>optional, used for weather</small><input data-k="elevation" type="number" step="any" min="0" inputmode="numeric"></label>
+        </div>
+        <h3>decision points</h3>
+        <p class="quiet">places where you stop and choose. write what has to be true to go on.</p>
+        <div id="points"></div>
+        <button type="button" id="add-point">add decision point</button>
+        <h3>party</h3>
+        <div class="grid">
+          <label>people<input data-k="partySize" type="number" min="1" max="30" step="1" inputmode="numeric"></label>
+          <label>lowest AST level<select data-k="ast"><option value="">choose</option><option value="0">none</option><option value="1">AST 1</option><option value="2">AST 2 or higher</option></select></label>
+          <label>least experience, seasons<input data-k="experience" type="number" min="0" step="any" inputmode="decimal"></label>
+          <label>comms<select data-k="comms"><option value="">choose</option><option value="sat">satellite messenger</option><option value="radio">radio</option><option value="phone">phone only</option><option value="none">none</option></select></label>
+        </div>
+        <div id="gear"></div>
+        <h3>backup</h3>
+        <div class="grid">
+          <label class="full">terrain to avoid<textarea data-k="avoid" rows="2" maxlength="500"></textarea></label>
+          <label class="full">plan B, simpler terrain<textarea data-k="planB" rows="2" maxlength="500"></textarea></label>
+          <label class="full">plan C<textarea data-k="planC" rows="2" maxlength="500"></textarea></label>
+        </div>
+      </form>
+    </section>
+
+    <section id="verdict"><h2 class="r-note"><span>02</span> verdict</h2><div id="verdict-out"></div></section>
+
+    <section id="forecast"><h2 class="r-note"><span>03</span> avalanche forecast</h2>
+      <p><button type="button" id="load">load forecast and weather</button> <span id="load-note" class="quiet" role="status"></span></p>
+      <div id="forecast-out"></div>
+      <details id="manual"><summary>enter danger ratings by hand</summary>
+        <p class="quiet">copy them from <a href="https://avalanche.ca/map" target="_blank" rel="noopener">avalanche.ca</a> when the forecast won't load. they apply to the trip date only, can raise a live rating but not lower it, and never give better than go with modifications.</p>
+        <div class="grid three" id="manual-in"></div></details>
+    </section>
+
+    <section id="weather"><h2 class="r-note"><span>04</span> weather</h2><div id="weather-out"></div></section>
+    <section id="timeline"><h2 class="r-note"><span>05</span> timeline</h2><div id="timeline-out"></div></section>
+
+    <section id="field"><h2 class="r-note"><span>06</span> slope check</h2>
+      <p class="quiet">for one slope, standing in front of it. scoring follows Avalanche Canada's <a href="https://avysavvy.avalanche.ca/en-ca/slope-evaluation" target="_blank" rel="noopener">slope evaluation card</a>, v3.0. blanks count as yes.</p>
+      <div id="field-in"></div><div id="field-out" aria-live="polite"></div>
+    </section>
+
+    <section id="card"><h2 class="r-note"><span>07</span> field card</h2>
+      <p class="actions"><button type="button" id="save-card">save for offline</button><button type="button" data-copy="card-out">copy</button><button type="button" data-print="card">print</button></p>
+      <div id="card-out" class="sheet"></div>
+      <div id="saved-card"></div>
+    </section>
+
+    <section id="contact"><h2 class="r-note"><span>08</span> trip plan for your contact</h2>
+      <p class="quiet">made on this device and never uploaded. what you type here stays in this browser and is left out of the log export.</p>
+      <div class="grid">
+        <label class="full">people in the party<textarea data-c="people" rows="2"></textarea></label>
+        <label>contact person<input data-c="contact"></label><label>your phone or device<input data-c="phone"></label>
+        <label>vehicle and plate<input data-c="vehicle"></label><label>parked at<input data-c="parked"></label>
+        <label class="full">medical notes, gear, anything else<textarea data-c="notes" rows="2"></textarea></label>
+      </div>
+      <p class="actions"><button type="button" data-copy="contact-out">copy</button><button type="button" id="share">share</button><button type="button" data-print="contact">print</button><button type="button" id="clear-contact">clear</button></p>
+      <div id="contact-out" class="sheet"></div>
+    </section>
+
+    <section id="log"><h2 class="r-note"><span>09</span> trip log</h2>
+      <p class="quiet">kept in this browser only. clearing browser data deletes it, so export now and then.</p>
+      <p class="actions"><button type="button" id="log-add">log this trip</button><button type="button" id="log-export">export</button><button type="button" id="log-import">import</button><input type="file" id="log-file" accept="application/json,.json" hidden></p>
+      <p id="log-note" class="quiet" role="status"></p>
+      <div id="log-out"></div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="r-rule" role="separator"></div>
+    <p class="quiet">avalanche forecasts: <a href="https://avalanche.ca">Avalanche Canada</a> and partner agencies, <a href="https://avalanche.ca">avalanche.ca</a>. weather: <a href="https://open-meteo.com/">Open-Meteo.com</a>, CC BY 4.0. your coordinates go to both when you load a forecast. nothing else leaves this device. verdict rules are this site's own, not Avalanche Canada's.</p>
+    <p class="colophon r-note"><span>© 2026 <a href="https://lironson.github.io/">lironson</a></span><button class="theme" type="button" aria-label="toggle dark mode"><svg class="moon" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" aria-hidden="true"><path d="M11.8 8.3A5 5 0 1 1 5.7 2.2a4.3 4.3 0 0 0 6.1 6.1z"/></svg><svg class="sun" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="7" cy="7" r="2.5"/><path d="M7 1v1.5M7 11.5V13M1 7h1.5M11.5 7H13M2.76 2.76l1.06 1.06M10.18 10.18l1.06 1.06M2.76 11.24l1.06-1.06M10.18 3.82l1.06-1.06"/></svg></button></p>
+  </footer>
+</div>
+<a id="bar" href="#verdict" aria-live="polite"></a>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
